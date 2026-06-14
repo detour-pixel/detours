@@ -1,0 +1,13 @@
+{
+  "name": "Le carnet de route",
+  "short_name": "Carnet de route",
+  "description": "Road-trips géolocalisés, classés selon ce qu'ils valent en kilomètres de détour.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1C1C1A",
+  "theme_color": "#1C1C1A",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

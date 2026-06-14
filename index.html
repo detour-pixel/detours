@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le carnet de route — road-trips & verdicts de détour</title>
+<meta name="description" content="Le carnet d'un amoureux du road-trip. Pour chaque lieu, une seule question : cela vaut-il le détour ? Itinéraires géolocalisés, photos et bonnes adresses.">
+<meta name="theme-color" content="#1C1C1A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Le carnet de route — cela vaut-il le détour ?">
+<meta property="og:description" content="Road-trips géolocalisés, classés selon ce qu'ils valent : un voyage, une nuit, un jour, un détour ou juste un passage.">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Blog","name":"Le carnet de route","description":"Blog de road-trips classés selon ce qu'ils valent en kilomètres de détour.","inLanguage":"fr"}
+</script>
+<style>
+:root{
+  --bitume:#1C1C1A; --route:#F5F3ED; --marquage:#E8B341; --panneau:#2D5F4C; --borne:#C0492E;
+  --bitume-2:#2A2A27; --gris:#8A877E; --ligne:#3A3A36; --route-2:#EAE6DC;
+  --f-display:'Archivo',sans-serif; --f-body:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--f-body);background:var(--route);color:var(--bitume);line-height:1.55;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* ---- TOPBAR ---- */
+.top{position:sticky;top:0;z-index:50;background:var(--bitume);color:var(--route);border-bottom:3px solid var(--marquage)}
+.top-in{display:flex;align-items:center;gap:28px;height:64px}
+.logo{font-family:var(--f-display);font-weight:800;font-size:21px;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.logo .km{font-size:11px;font-weight:600;letter-spacing:2px;color:var(--marquage);border:1px solid var(--marquage);padding:2px 6px;border-radius:3px}
+.nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.nav button{color:var(--route);font-weight:600;font-size:14px;padding:8px 14px;border-radius:6px;letter-spacing:.2px;opacity:.78;transition:.15s}
+.nav button:hover{opacity:1;background:var(--bitume-2)}
+.nav button.on{opacity:1;color:var(--marquage)}
+.admin-btn{border:1px solid var(--gris)!important;border-radius:6px}
+
+/* ---- VERDICT BADGES ---- */
+.verdict{display:inline-flex;align-items:center;gap:7px;font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:.3px;text-transform:uppercase;padding:5px 11px;border-radius:4px;white-space:nowrap}
+.verdict .dot{width:9px;height:9px;border-radius:50%}
+.v-voyage{background:var(--panneau);color:#fff}
+.v-nuit{background:var(--marquage);color:var(--bitume)}
+.v-jour{background:#D98324;color:#fff}
+.v-detour{background:var(--bitume);color:var(--route)}
+.v-passage{background:var(--route-2);color:var(--gris);border:1px solid #d8d3c7}
+
+/* ---- HERO ---- */
+.hero{background:var(--bitume);color:var(--route);padding:62px 0 0;overflow:hidden;position:relative}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end}
+.hero h1{font-family:var(--f-display);font-weight:800;font-size:clamp(38px,6vw,68px);line-height:.96;letter-spacing:-1.5px;margin-bottom:20px}
+.hero h1 em{font-style:normal;color:var(--marquage)}
+.hero p{color:#cfccc2;font-size:17px;max-width:460px;margin-bottom:26px}
+.hero-stats{display:flex;gap:0;margin-top:28px;border-top:1px solid var(--ligne)}
+.hero-stats div{padding:18px 26px 30px 0;margin-right:26px}
+.hero-stats b{font-family:var(--f-display);font-size:30px;font-weight:800;display:block;color:var(--marquage)}
+.hero-stats span{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--gris)}
+.road-strip{height:54px;background:var(--bitume-2);margin-top:40px;position:relative;display:flex;align-items:center;overflow:hidden}
+.road-strip:before{content:"";position:absolute;left:0;right:0;height:4px;top:50%;transform:translateY(-50%);background:repeating-linear-gradient(90deg,var(--marquage) 0 40px,transparent 40px 80px)}
+
+/* ---- VERDICT LEGEND (signature) ---- */
+.legend{background:var(--route-2);padding:38px 0;border-bottom:1px solid #ddd8cc}
+.legend h3{font-family:var(--f-display);font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gris);margin-bottom:18px}
+.legend-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.legend-card{background:var(--route);border:1px solid #e2ddd0;border-radius:8px;padding:16px;position:relative}
+.legend-card .gauge{height:6px;border-radius:3px;margin-bottom:12px}
+.legend-card h4{font-family:var(--f-display);font-weight:700;font-size:15px;margin-bottom:5px}
+.legend-card p{font-size:12.5px;color:var(--gris);line-height:1.4}
+
+/* ---- SECTION ---- */
+.sec{padding:54px 0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px;gap:20px;flex-wrap:wrap}
+.eyebrow{font-family:var(--f-display);font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--borne);margin-bottom:8px}
+.sec h2{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,4vw,42px);letter-spacing:-1px;line-height:1}
+
+/* ---- MAP ---- */
+#worldmap{height:440px;border-radius:12px;border:1px solid #ddd8cc;z-index:1}
+.map-note{font-size:13px;color:var(--gris);margin-top:10px}
+.leaflet-popup-content{font-family:var(--f-body)}
+.pop-t{font-family:var(--f-display);font-weight:800;font-size:15px;margin-bottom:3px}
+.pop-go{color:var(--borne);font-weight:700;font-size:12px;cursor:pointer;margin-top:6px;display:inline-block}
+
+/* ---- TRIP GRID ---- */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{background:var(--route);border:1px solid #e2ddd0;border-radius:12px;overflow:hidden;cursor:pointer;transition:.2s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(28,28,26,.13)}
+.card-img{aspect-ratio:3/2;position:relative;background:#ddd}
+.card-img img{width:100%;height:100%;object-fit:cover}
+.card-img .verdict{position:absolute;left:12px;top:12px}
+.card-body{padding:16px 18px 20px;flex:1;display:flex;flex-direction:column}
+.card-meta{font-size:12px;color:var(--gris);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:7px;display:flex;gap:8px;align-items:center}
+.card h3{font-family:var(--f-display);font-weight:800;font-size:21px;letter-spacing:-.5px;line-height:1.05;margin-bottom:8px}
+.card p{font-size:14px;color:#5a5750;flex:1}
+.card-foot{display:flex;gap:16px;margin-top:14px;padding-top:13px;border-top:1px solid #eee7d8;font-size:12px;color:var(--gris);font-weight:600}
+.card-foot b{color:var(--bitume);font-family:var(--f-display)}
+
+/* ---- SEARCH ---- */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px;align-items:center}
+.filters input,.filters select{font-family:inherit;font-size:14px;padding:10px 13px;border:1px solid #d8d3c7;border-radius:8px;background:var(--route);color:var(--bitume)}
+.filters input{min-width:200px}
+.chip{font-size:13px;font-weight:600;padding:8px 14px;border-radius:20px;border:1px solid #d8d3c7;background:var(--route);transition:.15s}
+.chip.on{background:var(--bitume);color:var(--route);border-color:var(--bitume)}
+.count{font-size:13px;color:var(--gris);margin-left:auto;font-weight:600}
+
+/* ---- TRIP DETAIL ---- */
+.detail-hero{position:relative;height:380px;background:#222}
+.detail-hero img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.detail-hero .ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(20,20,18,.92),rgba(20,20,18,.15));display:flex;align-items:flex-end}
+.detail-hero .wrap{padding-bottom:30px;color:var(--route);width:100%}
+.detail-hero h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,5vw,52px);letter-spacing:-1px;line-height:1;margin:12px 0}
+.detail-meta{display:flex;gap:22px;font-size:13px;font-weight:600;color:#e8e4d8;flex-wrap:wrap}
+.detail-meta span b{color:var(--marquage);font-family:var(--f-display);font-size:16px;margin-right:4px}
+.back{color:var(--gris);font-weight:600;font-size:14px;margin:24px 0 0;display:inline-flex;gap:6px;align-items:center}
+.lede{font-size:19px;line-height:1.6;color:#3a3833;max-width:720px;margin:30px 0 10px;font-weight:400}
+
+/* ---- ETAPE ---- */
+.etape{border-top:1px solid #e2ddd0;padding:34px 0;display:grid;grid-template-columns:54px 1fr;gap:20px}
+.etape-num{font-family:var(--f-display);font-weight:800;font-size:15px;color:var(--route);background:var(--bitume);width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.etape-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.etape h3{font-family:var(--f-display);font-weight:800;font-size:25px;letter-spacing:-.5px}
+.etape .geo{font-size:12px;color:var(--gris);font-weight:600;margin-bottom:14px}
+.etape-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:16px 0}
+.etape-photos img{aspect-ratio:4/3;object-fit:cover;border-radius:8px;cursor:zoom-in;transition:.15s}
+.etape-photos img:hover{opacity:.9}
+.opinion{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.opinion .box{background:var(--route-2);border-radius:8px;padding:14px 16px}
+.opinion h5{font-family:var(--f-display);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.opinion .ok h5{color:var(--panneau)} .opinion .ko h5{color:var(--borne)}
+.opinion li{font-size:13.5px;margin-left:16px;margin-bottom:4px;color:#4a473f}
+.adresses{margin-top:16px;background:var(--bitume);color:var(--route);padding:16px 18px;border-radius:8px}
+.adresses h5{font-family:var(--f-display);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--marquage);margin-bottom:8px}
+.adresses li{font-size:13.5px;margin-left:16px;margin-bottom:4px;color:#e0dccf}
+#etapemap{height:300px;border-radius:12px;margin-top:24px;border:1px solid #ddd8cc}
+
+/* ---- LIGHTBOX + ÉTALONNAGE ---- */
+.lb{position:fixed;inset:0;background:rgba(15,15,13,.96);z-index:200;display:none;flex-direction:column}
+.lb.on{display:flex}
+.lb-top{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;color:var(--route)}
+.lb-tools{display:flex;gap:8px;align-items:center}
+.lb-tools button{color:var(--route);border:1px solid #555;border-radius:6px;padding:7px 12px;font-size:13px;font-weight:600;transition:.15s}
+.lb-tools button:hover,.lb-tools button.on{background:var(--marquage);color:var(--bitume);border-color:var(--marquage)}
+.lb-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:0 24px 24px;min-height:0;position:relative}
+.lb-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);color:#fff;font-size:34px;background:rgba(0,0,0,.3);width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.lb-nav.prev{left:24px} .lb-nav.next{right:24px}
+.greybar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;height:26px;border:1px solid #444;border-radius:4px;overflow:hidden}
+.greybar i{width:34px;display:block}
+
+/* ---- VOYAGER AVEC / STUFF ---- */
+.persona-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.persona-tabs button{font-family:var(--f-display);font-weight:700;font-size:15px;padding:12px 22px;border-radius:8px;background:var(--route-2);transition:.15s;border:1px solid #e2ddd0}
+.persona-tabs button.on{background:var(--panneau);color:#fff;border-color:var(--panneau)}
+.stuff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.stuff-card{background:var(--route);border:1px solid #e2ddd0;border-radius:12px;overflow:hidden}
+.stuff-card img{aspect-ratio:1;object-fit:cover}
+.stuff-card .b{padding:14px 16px 18px}
+.stuff-card .cat{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--borne);font-weight:700}
+.stuff-card h4{font-family:var(--f-display);font-weight:800;font-size:18px;margin:4px 0 6px}
+.stuff-card p{font-size:13px;color:#5a5750}
+
+/* ---- ADMIN ---- */
+.admin{background:var(--bitume-2);min-height:100vh;color:var(--route)}
+.admin .wrap{padding-top:30px;padding-bottom:60px}
+.admin h2{font-family:var(--f-display);font-weight:800;font-size:30px;letter-spacing:-.5px;color:var(--route)}
+.admin-sub{color:var(--gris);margin:6px 0 26px;font-size:14px}
+.admin-tabs{display:flex;gap:6px;margin-bottom:24px;border-bottom:1px solid var(--ligne)}
+.admin-tabs button{color:var(--gris);font-weight:600;padding:10px 16px;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.admin-tabs button.on{color:var(--marquage);border-bottom-color:var(--marquage)}
+.adm-list{display:grid;gap:10px}
+.adm-row{background:var(--bitume);border:1px solid var(--ligne);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.adm-row img{width:64px;height:48px;object-fit:cover;border-radius:6px}
+.adm-row .info{flex:1}
+.adm-row .info b{font-family:var(--f-display);font-size:16px}
+.adm-row .info small{color:var(--gris);display:block;font-size:12px}
+.adm-row button{font-size:13px;font-weight:600;padding:7px 12px;border-radius:6px}
+.btn-edit{background:var(--marquage);color:var(--bitume)}
+.btn-del{background:transparent;color:var(--borne);border:1px solid var(--borne)!important}
+.btn-add{background:var(--panneau);color:#fff;font-weight:700;padding:11px 20px;border-radius:8px;font-size:14px}
+.btn-prim{background:var(--marquage);color:var(--bitume);font-weight:700;padding:12px 22px;border-radius:8px;font-size:15px}
+.btn-ghost{border:1px solid var(--gris)!important;color:var(--route);padding:12px 22px;border-radius:8px;font-weight:600}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--gris)}
+.field input,.field select,.field textarea{font-family:inherit;font-size:14px;padding:11px 13px;border:1px solid var(--ligne);border-radius:8px;background:var(--bitume);color:var(--route)}
+.field textarea{min-height:90px;resize:vertical}
+.field .hint{font-size:11px;color:var(--gris)}
+.exif-box{background:var(--bitume);border:1px dashed var(--gris);border-radius:10px;padding:18px;text-align:center;color:var(--gris);font-size:13px;cursor:pointer}
+.import-box{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.import-card{background:var(--bitume);border:1px solid var(--ligne);border-radius:10px;padding:18px}
+.import-card h4{font-family:var(--f-display);font-size:15px;margin-bottom:6px;color:var(--route)}
+.import-card p{font-size:12.5px;color:var(--gris);margin-bottom:12px}
+.seo-preview{background:#fff;color:#202124;border-radius:8px;padding:14px 16px;margin-top:8px}
+.seo-preview .url{color:#006621;font-size:13px}
+.seo-preview .ttl{color:#1a0dab;font-size:18px;margin:2px 0}
+.seo-preview .desc{color:#545454;font-size:13px}
+.adm-etape{background:var(--bitume);border:1px solid var(--ligne);border-radius:10px;padding:14px;margin-bottom:10px}
+.adm-etape-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panneau);color:#fff;padding:13px 24px;border-radius:8px;font-weight:600;font-size:14px;z-index:300;opacity:0;transition:.3s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* ---- FOOTER ---- */
+.foot{background:var(--bitume);color:var(--gris);padding:40px 0;font-size:13px;text-align:center;border-top:3px solid var(--marquage)}
+.foot a{color:var(--marquage)}
+
+/* ---- RESPONSIVE (Android) ---- */
+@media(max-width:860px){
+  .hero-grid{grid-template-columns:1fr;gap:24px}
+  .grid,.stuff-grid{grid-template-columns:1fr 1fr}
+  .legend-row{grid-template-columns:1fr 1fr}
+  .opinion,.form-grid,.import-box{grid-template-columns:1fr}
+  .nav{gap:2px}.nav button{padding:7px 9px;font-size:13px}
+  .top-in{gap:12px;height:auto;padding:10px 0;flex-wrap:wrap}
+  .etape{grid-template-columns:1fr}.etape-num{display:none}
+}
+@media(max-width:520px){
+  .grid,.stuff-grid,.legend-row{grid-template-columns:1fr}
+  .wrap{padding:0 16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+:focus-visible{outline:2px solid var(--marquage);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <div class="logo"><span>Le carnet de route</span><span class="km">KM ?</span></div>
+  <nav class="nav">
+    <button data-v="itineraires">Itinéraires</button>
+    <button data-v="voyager">Voyager avec…</button>
+    <button data-v="stuff">Stuff</button>
+    <button data-v="recherche">Recherche</button>
+    <button data-v="admin" class="admin-btn">Admin</button>
+  </nav>
+</div></header>
+
+<main id="app"></main>
+
+<!-- Visionneuse plein écran + étalonnage couleurs -->
+<div class="lb" id="lb">
+  <div class="lb-top">
+    <span id="lb-count" style="color:#bbb;font-size:13px;font-weight:600"></span>
+    <div class="lb-tools">
+      <button id="btn-grey" onclick="lbGrey()">Échelle de gris</button>
+      <button onclick="closeLB()">Fermer ✕</button>
+    </div>
+  </div>
+  <div class="lb-stage">
+    <button class="lb-nav prev" onclick="lbNav(-1)" aria-label="Précédent">‹</button>
+    <img id="lb-img" alt="Photo plein écran">
+    <button class="lb-nav next" onclick="lbNav(1)" aria-label="Suivant">›</button>
+    <div class="greybar" id="greybar" style="display:none">
+      <i style="background:#000"></i><i style="background:#222"></i><i style="background:#444"></i><i style="background:#666"></i><i style="background:#888"></i><i style="background:#aaa"></i><i style="background:#ccc"></i><i style="background:#fff"></i>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Données de démonstration réalistes (faux contenu)
+window.SEED_TRIPS = [
+  {
+    id: "islande-ring-road",
+    nom: "L'Anneau d'Islande",
+    pays: "Islande", continent: "Europe", environnement: "Montagne",
+    lat: 64.9631, lng: -19.0208, km: 1840, jours: 11, annee: 2024,
+    voyageurs: ["Ado", "Personnes âgées"],
+    verdict: "voyage",
+    couverture: "https://images.unsplash.com/photo-1504829857797-ddff29c27927?w=1200&q=70",
+    resume: "Onze jours à enrouler la Route 1 autour de l'île, des chutes du Sud aux fjords de l'Est. Le genre de bitume qui justifie à lui seul de poser un avion.",
+    instagram: "https://instagram.com/p/exemple1",
+    etapes: [
+      { id:"e1", nom:"Seljalandsfoss", lat:63.6156, lng:-19.9886, env:"Montagne", verdict:"detour",
+        texte:"La chute derrière laquelle on peut marcher. Tôt le matin, on est presque seul, et la lumière passe au travers du rideau d'eau.",
+        photos:["https://images.unsplash.com/photo-1529963183134-61a90db47eaf?w=900&q=70","https://images.unsplash.com/photo-1490080886466-6ac0b07a55c2?w=900&q=70"],
+        aime:["Le sentier qui passe derrière l'eau","Le parking encore vide à 7h"],
+        moins:["Glissant, prévoir des chaussures correctes"],
+        adresses:["Café Gamla Fjósið, à 10 min, pour le petit-déj"] },
+      { id:"e2", nom:"Jökulsárlón", lat:64.0784, lng:-16.2306, env:"Mer", verdict:"voyage",
+        texte:"La lagune glaciaire où des icebergs dérivent vers l'océan. Juste en face, Diamond Beach et ses blocs de glace échoués sur le sable noir.",
+        photos:["https://images.unsplash.com/photo-1531168556467-80aace0d0144?w=900&q=70"],
+        aime:["Les phoques entre les glaces","Le contraste glace/sable noir"],
+        moins:[], adresses:[] },
+      { id:"e3", nom:"Vík í Mýrdal", lat:63.4186, lng:-19.0060, env:"Mer", verdict:"nuit",
+        texte:"Le village le plus au sud, ses orgues basaltiques et sa plage de Reynisfjara. Une nuit suffit, mais elle vaut la peine.",
+        photos:["https://images.unsplash.com/photo-1476610182048-b716b8518aae?w=900&q=70"],
+        aime:["Les colonnes de basalte"], moins:["Vagues sneaker très dangereuses, rester loin de l'eau"], adresses:[] }
+    ]
+  },
+  {
+    id: "toscane-collines",
+    nom: "Collines de Toscane",
+    pays: "Italie", continent: "Europe", environnement: "Urbain",
+    lat: 43.3188, lng: 11.3308, km: 420, jours: 6, annee: 2023,
+    voyageurs: ["Bébé","Enfants"],
+    verdict: "nuit",
+    couverture: "https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?w=1200&q=70",
+    resume: "Routes blanches du Val d'Orcia, cyprès en rang d'oignon et villages perchés. Lent, sinueux, et exactement ce qu'on était venu chercher.",
+    instagram: "",
+    etapes: [
+      { id:"e1", nom:"Val d'Orcia", lat:43.0676, lng:11.6126, env:"Urbain", verdict:"voyage",
+        texte:"Les routes de terre blanche entre Pienza et San Quirico. On s'arrête tous les kilomètres pour la même photo, et on a raison.",
+        photos:["https://images.unsplash.com/photo-1499678329028-101435549a4e?w=900&q=70"],
+        aime:["La lumière de fin de journée","Le pecorino de Pienza"], moins:[], adresses:["Trattoria al Vecchio Forno, Pienza"] },
+      { id:"e2", nom:"San Gimignano", lat:43.4677, lng:11.0431, env:"Urbain", verdict:"jour",
+        texte:"La ville aux tours médiévales. Bondée à midi, magique au lever du jour.",
+        photos:["https://images.unsplash.com/photo-1533104816931-20fa691ff6ca?w=900&q=70"],
+        aime:["Le meilleur gelato du voyage chez Dondoli"], moins:["Foule l'après-midi"], adresses:["Gelateria Dondoli, Piazza della Cisterna"] }
+    ]
+  },
+  {
+    id: "namibie-pistes",
+    nom: "Pistes de Namibie",
+    pays: "Namibie", continent: "Afrique", environnement: "Montagne",
+    lat: -22.9576, lng: 18.4904, km: 2600, jours: 14, annee: 2022,
+    voyageurs: ["Ado"],
+    verdict: "voyage",
+    couverture: "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?w=1200&q=70",
+    resume: "Deux semaines de pistes, de dunes et de ciels sans fin. Le 4x4, la tente sur le toit, et des distances qui redéfinissent le mot 'détour'.",
+    instagram: "https://instagram.com/p/exemple3",
+    etapes: [
+      { id:"e1", nom:"Sossusvlei", lat:-24.7333, lng:15.3500, env:"Montagne", verdict:"voyage",
+        texte:"Les dunes orange de Deadvlei au lever du soleil. Grimper Big Daddy au petit matin pour voir l'ombre reculer sur le sable.",
+        photos:["https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?w=900&q=70"],
+        aime:["Deadvlei à l'aube","Le silence total"], moins:["Chaleur écrasante après 10h"], adresses:[] },
+      { id:"e2", nom:"Swakopmund", lat:-22.6792, lng:14.5272, env:"Mer", verdict:"nuit",
+        texte:"Enclave coloniale allemande coincée entre désert et Atlantique. Étrange, brumeuse, attachante.",
+        photos:["https://images.unsplash.com/photo-1605540436563-5bca919ae766?w=900&q=70"],
+        aime:["Le contraste désert/océan"], moins:[], adresses:["The Tug, fruits de mer face à la jetée"] }
+    ]
+  },
+  {
+    id: "route-66",
+    nom: "Un bout de Route 66",
+    pays: "États-Unis", continent: "Amérique du Nord", environnement: "Urbain",
+    lat: 35.1983, lng: -111.6513, km: 1500, jours: 9, annee: 2023,
+    voyageurs: ["Enfants","Ado"],
+    verdict: "jour",
+    couverture: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1200&q=70",
+    resume: "Du néon des motels aux canyons. L'Amérique de carte postale, avec ce qu'il faut de kitsch assumé.",
+    instagram: "",
+    etapes: [
+      { id:"e1", nom:"Grand Canyon (South Rim)", lat:36.0544, lng:-112.1401, env:"Montagne", verdict:"voyage",
+        texte:"On a beau l'avoir vu mille fois en photo, le premier regard depuis Mather Point coupe le souffle.",
+        photos:["https://images.unsplash.com/photo-1474044159687-1ee9f3a51722?w=900&q=70"],
+        aime:["Coucher de soleil à Hopi Point"], moins:["Parking saturé en journée"], adresses:[] },
+      { id:"e2", nom:"Seligman", lat:35.3258, lng:-112.8741, env:"Urbain", verdict:"passage",
+        texte:"Le berceau kitsch de la Route 66. Une halte de 30 minutes, des photos de vieilles enseignes, et on repart.",
+        photos:["https://images.unsplash.com/photo-1502920514313-52581002a659?w=900&q=70"],
+        aime:["Les enseignes vintage"], moins:["Très touristique"], adresses:["Delgadillo's Snow Cap Drive-In"] }
+    ]
+  },
+  {
+    id: "ecosse-highlands",
+    nom: "Highlands écossais",
+    pays: "Royaume-Uni", continent: "Europe", environnement: "Montagne",
+    lat: 57.1200, lng: -4.7100, km: 980, jours: 7, annee: 2024,
+    voyageurs: ["Personnes âgées","Ado"],
+    verdict: "nuit",
+    couverture: "https://images.unsplash.com/photo-1486299267070-83823f5448dd?w=1200&q=70",
+    resume: "Lochs, brumes et routes à voie unique. La North Coast 500 sans se presser, pull en laine obligatoire.",
+    instagram: "",
+    etapes: [
+      { id:"e1", nom:"Glen Coe", lat:56.6766, lng:-5.0099, env:"Montagne", verdict:"detour",
+        texte:"La vallée la plus dramatique d'Écosse. Brume au sommet, cerfs au bord de la route.",
+        photos:["https://images.unsplash.com/photo-1517176118179-65244903d13c?w=900&q=70"],
+        aime:["La lumière changeante toutes les 10 min"], moins:["Pluie quasi garantie"], adresses:[] }
+    ]
+  },
+  {
+    id: "japon-honshu",
+    nom: "Honshū en voiture",
+    pays: "Japon", continent: "Asie", environnement: "Urbain",
+    lat: 36.2048, lng: 138.2529, km: 1100, jours: 12, annee: 2023,
+    voyageurs: ["Enfants"],
+    verdict: "voyage",
+    couverture: "https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=1200&q=70",
+    resume: "Conduire au Japon : ponctuel, propre, déroutant à gauche. Des Alpes japonaises aux onsen perdus.",
+    instagram: "https://instagram.com/p/exemple6",
+    etapes: [
+      { id:"e1", nom:"Takayama", lat:36.1408, lng:137.2519, env:"Urbain", verdict:"nuit",
+        texte:"Vieille ville en bois préservée, marché du matin et saké local. Le Japon que l'on imagine.",
+        photos:["https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=900&q=70"],
+        aime:["Le marché du matin","Les ruelles d'Edo"], moins:[], adresses:["Center4 Hamburgers, étonnamment bon"] }
+    ]
+  }
+];
+
+window.SEED_STUFF = [
+  { id:"s1", nom:"Tente de toit", cat:"Couchage", note:"Indispensable en Namibie. Montage en 2 min, sommeil au sec au-dessus du sable.", img:"https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=600&q=70" },
+  { id:"s2", nom:"Glacière électrique", cat:"Cuisine", note:"40L, se branche sur l'allume-cigare. Change la vie sur les longues étapes.", img:"https://images.unsplash.com/photo-1520095972714-909e91b038e5?w=600&q=70" },
+  { id:"s3", nom:"Trépied compact", cat:"Photo", note:"Pour les chutes en pose longue et les ciels étoilés du désert.", img:"https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?w=600&q=70" },
+  { id:"s4", nom:"Réchaud à gaz", cat:"Cuisine", note:"Un café chaud face au Sossusvlei, ça n'a pas de prix.", img:"https://images.unsplash.com/photo-1537565266759-34bbc16be345?w=600&q=70" }
+];
+/* ========== ÉTAT & PERSISTANCE ========== */
+const VERDICTS={
+  voyage:{lbl:"Vaut un voyage",cls:"v-voyage",g:"linear-gradient(90deg,#2D5F4C,#2D5F4C)",d:"Un lieu pour lequel on prend l'avion. La destination, pas l'étape."},
+  nuit:{lbl:"Mérite une nuit",cls:"v-nuit",g:"linear-gradient(90deg,#E8B341,#2D5F4C 90%)",d:"On s'arrête, on dort sur place, on prend le temps d'une soirée et d'un matin."},
+  jour:{lbl:"Mérite un jour",cls:"v-jour",g:"linear-gradient(90deg,#D98324,#E8B341 90%)",d:"Vaut les kilomètres d'une journée de détour, aller et retour compris."},
+  detour:{lbl:"Vaut le détour",cls:"v-detour",g:"linear-gradient(90deg,#1C1C1A,#D98324 90%)",d:"Un crochet justifié si la route passe à portée raisonnable."},
+  passage:{lbl:"Si vous passez",cls:"v-passage",g:"linear-gradient(90deg,#bbb,#E8B341 90%)",d:"À goûter parce qu'on est dans le coin. Pas plus de 20 km de détour."}
+};
+const PERSONAS=["Bébé","Enfants","Ado","Personnes âgées"];
+
+function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let TRIPS=load("rt_trips",null)||SEED_TRIPS;
+let STUFF=load("rt_stuff",null)||SEED_STUFF;
+function persist(){save("rt_trips",TRIPS);save("rt_stuff",STUFF)}
+
+const state={view:"itineraires",trip:null,persona:"Enfants",
+  filt:{q:"",continent:"",pays:"",env:"",sort:"recent"},
+  lb:{photos:[],i:0,grey:false}};
+let worldMap=null,etapeMap=null;
+
+/* ========== HELPERS ========== */
+const $=s=>document.querySelector(s);
+function vBadge(v){const x=VERDICTS[v]||VERDICTS.passage;return `<span class="verdict ${x.cls}"><span class="dot" style="background:currentColor"></span>${x.lbl}</span>`}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2200)}
+function go(view,trip){state.view=view;state.trip=trip||null;window.scrollTo(0,0);render();
+  if(view==="itineraires")setTimeout(initWorldMap,60);
+  if(view==="trip"&&trip)setTimeout(()=>initEtapeMap(trip),60);}
+
+/* ========== RENDER ROOT ========== */
+function render(){
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===state.view));
+  const app=$("#app");
+  if(state.view==="admin"){app.innerHTML=renderAdmin();bindAdmin();return}
+  let html="";
+  if(state.view==="itineraires")html=renderHome();
+  else if(state.view==="trip")html=renderTrip(state.trip);
+  else if(state.view==="recherche")html=renderSearch();
+  else if(state.view==="voyager")html=renderPersona();
+  else if(state.view==="stuff")html=renderStuff();
+  app.innerHTML=html+renderFooter();
+}
+
+/* ========== HOME / ITINÉRAIRES ========== */
+function renderHome(){
+  const totKm=TRIPS.reduce((s,t)=>s+t.km,0), totJ=TRIPS.reduce((s,t)=>s+t.jours,0);
+  const legend=Object.entries(VERDICTS).map(([k,v])=>`
+    <div class="legend-card"><div class="gauge" style="background:${v.g}"></div>
+    <h4>${v.lbl}</h4><p>${v.d}</p></div>`).join("");
+  return `
+  <section class="hero"><div class="wrap"><div class="hero-grid">
+    <div>
+      <div class="eyebrow" style="color:var(--marquage)">Le carnet de route</div>
+      <h1>Cela vaut-il <em>le détour&nbsp;?</em></h1>
+      <p>Des blogs de voyage, il en existe beaucoup. Celui-ci est celui d'un amoureux du road-trip qui n'a jamais eu peur d'enchaîner les kilomètres — pour mesurer, à chaque étape, ce que la route nous offre au bout du chemin.</p>
+      <div class="hero-stats">
+        <div><b>${TRIPS.length}</b><span>Itinéraires</span></div>
+        <div><b>${(totKm/1000).toFixed(1)}k</b><span>Kilomètres</span></div>
+        <div><b>${totJ}</b><span>Jours de route</span></div>
+      </div>
+    </div>
+    <div></div>
+  </div></div><div class="road-strip"></div></section>
+
+  <section class="legend"><div class="wrap">
+    <h3>L'échelle du détour — notre seule boussole</h3>
+    <div class="legend-row">${legend}</div>
+  </div></section>
+
+  <section class="sec"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Où la route nous a menés</div>
+    <h2>La mappemonde des voyages</h2></div></div>
+    <div id="worldmap"></div>
+    <p class="map-note">Chaque borne marque un itinéraire géolocalisé. Cliquez pour ouvrir le carnet.</p>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Tous les carnets</div>
+    <h2>Itinéraires réalisés</h2></div>
+    <button class="chip on" onclick="go('recherche')">Rechercher &amp; filtrer →</button></div>
+    <div class="grid">${TRIPS.map(tripCard).join("")}</div>
+  </div></section>`;
+}
+function tripCard(t){
+  return `<article class="card" onclick="go('trip','${t.id}')">
+    <div class="card-img"><img loading="lazy" src="${t.couverture}" alt="${t.nom}">${vBadge(t.verdict)}</div>
+    <div class="card-body">
+      <div class="card-meta">${t.pays} · ${t.environnement}</div>
+      <h3>${t.nom}</h3><p>${t.resume}</p>
+      <div class="card-foot"><span><b>${t.km}</b> km</span><span><b>${t.jours}</b> jours</span><span><b>${t.etapes.length}</b> étapes</span></div>
+    </div></article>`;
+}
+
+/* ========== TRIP DETAIL ========== */
+function renderTrip(id){
+  const t=TRIPS.find(x=>x.id===id);if(!t)return "<div class='wrap sec'>Introuvable.</div>";
+  const etapes=t.etapes.map((e,i)=>renderEtape(e,i)).join("");
+  const insta=t.instagram?`<a class="chip on" style="display:inline-block;margin-top:18px" href="${t.instagram}" target="_blank" rel="noopener">Voir sur Instagram ↗</a>`:"";
+  return `
+  <div class="detail-hero"><img src="${t.couverture}" alt="${t.nom}"><div class="ov"><div class="wrap">
+    ${vBadge(t.verdict)}
+    <h1>${t.nom}</h1>
+    <div class="detail-meta">
+      <span><b>${t.km}</b>km</span><span><b>${t.jours}</b>jours</span>
+      <span><b>${t.etapes.length}</b>étapes</span><span>${t.pays} · ${t.continent}</span><span>${t.annee}</span>
+    </div></div></div></div>
+  <div class="wrap">
+    <a class="back" onclick="go('itineraires')">← Tous les itinéraires</a>
+    <p class="lede">${t.resume}</p>
+    ${insta}
+    <div id="etapemap"></div>
+    <div style="margin-top:30px">${etapes}</div>
+  </div>`;
+}
+function renderEtape(e,i){
+  const photos=e.photos.map((p,pi)=>`<img loading="lazy" src="${p}" alt="${e.nom} ${pi+1}" onclick="openLB('${e.id}',${pi})">`).join("");
+  let op="";
+  if((e.aime&&e.aime.length)||(e.moins&&e.moins.length)){
+    op=`<div class="opinion">
+      <div class="box ok"><h5>On a aimé</h5><ul>${(e.aime||[]).map(x=>`<li>${x}</li>`).join("")||"<li style='color:var(--gris)'>—</li>"}</ul></div>
+      <div class="box ko"><h5>On a moins aimé</h5><ul>${(e.moins||[]).map(x=>`<li>${x}</li>`).join("")||"<li style='color:var(--gris)'>Rien à signaler</li>"}</ul></div>
+    </div>`;}
+  const adr=(e.adresses&&e.adresses.length)?`<div class="adresses"><h5>Bonnes adresses</h5><ul>${e.adresses.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
+  return `<div class="etape" id="et-${e.id}">
+    <div class="etape-num">${String(i+1).padStart(2,"0")}</div>
+    <div>
+      <div class="etape-head"><h3>${e.nom}</h3>${vBadge(e.verdict)}</div>
+      <div class="geo">📍 ${e.lat.toFixed(4)}, ${e.lng.toFixed(4)} · ${e.env}</div>
+      <p style="font-size:15.5px;color:#3a3833;max-width:720px">${e.texte}</p>
+      <div class="etape-photos">${photos}</div>
+      ${op}${adr}
+    </div></div>`;
+}
+
+/* ========== SEARCH ========== */
+function renderSearch(){
+  const f=state.filt;
+  const continents=[...new Set(TRIPS.map(t=>t.continent))].sort();
+  const pays=[...new Set(TRIPS.map(t=>t.pays))].sort();
+  let res=TRIPS.filter(t=>{
+    if(f.q&&!(t.nom+t.pays+t.resume).toLowerCase().includes(f.q.toLowerCase()))return false;
+    if(f.continent&&t.continent!==f.continent)return false;
+    if(f.pays&&t.pays!==f.pays)return false;
+    if(f.env&&t.environnement!==f.env)return false;
+    return true;});
+  if(f.sort==="alpha")res=[...res].sort((a,b)=>a.nom.localeCompare(b.nom));
+  else if(f.sort==="km")res=[...res].sort((a,b)=>b.km-a.km);
+  else res=[...res].sort((a,b)=>b.annee-a.annee);
+  return `<section class="sec"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Module de recherche</div><h2>Trouver une route</h2></div></div>
+    <div class="filters">
+      <input id="fq" placeholder="Rechercher un lieu, un pays…" value="${f.q}" oninput="setFilt('q',this.value)">
+      <select onchange="setFilt('continent',this.value)"><option value="">Tous continents</option>${continents.map(c=>`<option ${f.continent===c?"selected":""}>${c}</option>`).join("")}</select>
+      <select onchange="setFilt('pays',this.value)"><option value="">Tous pays</option>${pays.map(p=>`<option ${f.pays===p?"selected":""}>${p}</option>`).join("")}</select>
+      <select onchange="setFilt('sort',this.value)">
+        <option value="recent" ${f.sort==="recent"?"selected":""}>Plus récents</option>
+        <option value="alpha" ${f.sort==="alpha"?"selected":""}>Alphabétique</option>
+        <option value="km" ${f.sort==="km"?"selected":""}>Kilomètres ↓</option></select>
+      <span class="count">${res.length} résultat${res.length>1?"s":""}</span>
+    </div>
+    <div class="filters">
+      ${["Mer","Montagne","Urbain"].map(e=>`<button class="chip ${f.env===e?"on":""}" onclick="setFilt('env','${f.env===e?"":e}')">${e}</button>`).join("")}
+      ${(f.q||f.continent||f.pays||f.env)?`<button class="chip" onclick="resetFilt()">✕ Effacer</button>`:""}
+    </div>
+    <div class="grid">${res.map(tripCard).join("")||"<p style='color:var(--gris)'>Aucune route ne correspond. La carte est vierge par ici.</p>"}</div>
+  </div></section>`;
+}
+function setFilt(k,v){state.filt[k]=v;render();if(k==="q"){const el=$("#fq");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}}
+function resetFilt(){state.filt={q:"",continent:"",pays:"",env:"",sort:"recent"};render()}
+
+/* ========== VOYAGER AVEC ========== */
+function renderPersona(){
+  const p=state.persona;
+  const list=TRIPS.filter(t=>t.voyageurs.includes(p));
+  const notes={
+    "Bébé":"Étapes courtes, hébergements souples et rythme dicté par les siestes. On privilégie les distances raisonnables.",
+    "Enfants":"De quoi s'émerveiller sans s'épuiser : nature accessible, pauses fréquentes, et des étapes qui parlent aux petits.",
+    "Ado":"On peut allonger les kilomètres et viser les lieux spectaculaires : randos, dunes, canyons et grands espaces.",
+    "Personnes âgées":"Confort, routes lisibles et points de vue accessibles sans marche éprouvante. Le détour, oui, l'effort inutile, non."
+  };
+  return `<section class="sec"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Voyager avec…</div><h2>Selon qui monte à bord</h2></div></div>
+    <div class="persona-tabs">${PERSONAS.map(x=>`<button class="${x===p?"on":""}" onclick="setPersona('${x}')">${x}</button>`).join("")}</div>
+    <p class="lede" style="margin-top:0">${notes[p]}</p>
+    <div class="grid" style="margin-top:24px">${list.map(tripCard).join("")||"<p style='color:var(--gris)'>Pas encore de carnet classé pour ce profil.</p>"}</div>
+  </div></section>`;
+}
+function setPersona(p){state.persona=p;render()}
+
+/* ========== STUFF ========== */
+function renderStuff(){
+  return `<section class="sec"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Stuff</div><h2>Le matériel qui suit la route</h2></div></div>
+    <p class="lede" style="margin-top:0">Rien de superflu : ce qu'on a réellement embarqué, et ce qu'on remettrait dans le coffre sans hésiter.</p>
+    <div class="stuff-grid" style="margin-top:24px">${STUFF.map(s=>`
+      <div class="stuff-card"><img loading="lazy" src="${s.img}" alt="${s.nom}">
+      <div class="b"><div class="cat">${s.cat}</div><h4>${s.nom}</h4><p>${s.note}</p></div></div>`).join("")}</div>
+  </div></section>`;
+}
+
+/* ========== FOOTER ========== */
+function renderFooter(){
+  return `<footer class="foot"><div class="wrap">
+    Le carnet de route — blog de démonstration · Contenu et images d'exemple ·
+    <a onclick="go('admin')" style="cursor:pointer">Administration</a>
+  </div></footer>`;
+}
+/* ========== CARTES (Leaflet) ========== */
+function initWorldMap(){
+  const el=document.getElementById("worldmap");if(!el||typeof L==="undefined")return;
+  if(worldMap){worldMap.remove();worldMap=null}
+  worldMap=L.map("worldmap",{scrollWheelZoom:false}).setView([30,10],2);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {attribution:"© OpenStreetMap, © CARTO",maxZoom:18}).addTo(worldMap);
+  const icon=L.divIcon({className:"",html:'<div style="background:#C0492E;width:18px;height:18px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>',iconSize:[18,18],iconAnchor:[9,18]});
+  const bounds=[];
+  TRIPS.forEach(t=>{
+    const m=L.marker([t.lat,t.lng],{icon}).addTo(worldMap);
+    bounds.push([t.lat,t.lng]);
+    m.bindPopup(`<div class="pop-t">${t.nom}</div><div style="font-size:12px;color:#888">${t.pays} · ${t.km} km · ${t.jours} j</div><div class="pop-go" onclick="go('trip','${t.id}')">Ouvrir le carnet →</div>`);
+  });
+  if(bounds.length)worldMap.fitBounds(bounds,{padding:[50,50],maxZoom:4});
+}
+function initEtapeMap(id){
+  const t=TRIPS.find(x=>x.id===id);const el=document.getElementById("etapemap");
+  if(!el||!t||typeof L==="undefined")return;
+  if(etapeMap){etapeMap.remove();etapeMap=null}
+  etapeMap=L.map("etapemap",{scrollWheelZoom:false});
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{attribution:"© CARTO",maxZoom:18}).addTo(etapeMap);
+  const pts=t.etapes.map(e=>[e.lat,e.lng]);
+  t.etapes.forEach((e,i)=>{
+    const ic=L.divIcon({className:"",html:`<div style="background:#1C1C1A;color:#E8B341;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-family:Archivo,sans-serif;font-size:12px;border:2px solid #E8B341">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
+    L.marker([e.lat,e.lng],{icon:ic}).addTo(etapeMap).bindPopup(`<b>${e.nom}</b>`);
+  });
+  if(pts.length>1)L.polyline(pts,{color:"#C0492E",weight:2,dashArray:"6 6"}).addTo(etapeMap);
+  if(pts.length===1)etapeMap.setView(pts[0],8);
+  else etapeMap.fitBounds(pts,{padding:[40,40]});
+}
+
+/* ========== VISIONNEUSE + ÉTALONNAGE ========== */
+function openLB(eid,i){
+  const t=TRIPS.find(x=>x.id===state.trip);
+  const e=t?t.etapes.find(x=>x.id===eid):null;
+  if(!e)return;
+  state.lb={photos:e.photos,i,grey:false};
+  drawLB();$("#lb").classList.add("on");document.body.style.overflow="hidden";
+}
+function drawLB(){
+  const{photos,i,grey}=state.lb;
+  $("#lb-img").src=photos[i];
+  $("#lb-img").style.filter=grey?"grayscale(1) contrast(1.05)":"none";
+  $("#lb-count").textContent=`${i+1} / ${photos.length}`;
+  $("#btn-grey").classList.toggle("on",grey);
+  $("#greybar").style.display=grey?"flex":"none";
+}
+function lbNav(d){const n=state.lb.photos.length;state.lb.i=(state.lb.i+d+n)%n;drawLB()}
+function lbGrey(){state.lb.grey=!state.lb.grey;drawLB()}
+function closeLB(){$("#lb").classList.remove("on");document.body.style.overflow=""}
+document.addEventListener("keydown",e=>{
+  if(!$("#lb").classList.contains("on"))return;
+  if(e.key==="Escape")closeLB();
+  if(e.key==="ArrowRight")lbNav(1);
+  if(e.key==="ArrowLeft")lbNav(-1);
+  if(e.key==="g"||e.key==="G")lbGrey();
+});
+
+/* ========== ADMINISTRATION ========== */
+let admTab="trips",admEdit=null;
+function renderAdmin(){
+  return `<div class="admin"><div class="wrap">
+    <a class="back" style="color:var(--gris)" onclick="go('itineraires')">← Retour au site public</a>
+    <h2>Administration</h2>
+    <p class="admin-sub">Gérez vos itinéraires, étapes, classements et matériel. Tout est sauvegardé localement, sans serveur.</p>
+    <div class="admin-tabs">
+      <button class="${admTab==="trips"?"on":""}" onclick="setAdmTab('trips')">Itinéraires</button>
+      <button class="${admTab==="stuff"?"on":""}" onclick="setAdmTab('stuff')">Stuff</button>
+      <button class="${admTab==="import"?"on":""}" onclick="setAdmTab('import')">Imports & SEO</button>
+    </div>
+    ${admTab==="trips"?(admEdit?admTripForm(admEdit):admTripList()):""}
+    ${admTab==="stuff"?admStuffList():""}
+    ${admTab==="import"?admImport():""}
+  </div></div>`;
+}
+function setAdmTab(t){admTab=t;admEdit=null;render();bindAdmin()}
+
+function admTripList(){
+  return `<button class="btn-add" onclick="admNewTrip()">+ Nouvel itinéraire</button>
+  <div class="adm-list" style="margin-top:16px">${TRIPS.map(t=>`
+    <div class="adm-row"><img src="${t.couverture}" alt="">
+      <div class="info"><b>${t.nom}</b><small>${t.pays} · ${t.km} km · ${t.etapes.length} étapes · ${VERDICTS[t.verdict].lbl}</small></div>
+      <button class="btn-edit" onclick="admEditTrip('${t.id}')">Modifier</button>
+      <button class="btn-del" onclick="admDelTrip('${t.id}')">Suppr.</button>
+    </div>`).join("")}</div>`;
+}
+function admNewTrip(){
+  admEdit={id:"trip-"+Date.now(),nom:"",pays:"",continent:"Europe",environnement:"Montagne",
+    lat:48.85,lng:2.35,km:0,jours:1,annee:new Date().getFullYear(),voyageurs:[],verdict:"detour",
+    couverture:"https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200&q=70",resume:"",instagram:"",etapes:[],_new:true};
+  render();bindAdmin();
+}
+function admEditTrip(id){admEdit=JSON.parse(JSON.stringify(TRIPS.find(t=>t.id===id)));render();bindAdmin()}
+function admDelTrip(id){if(confirm("Supprimer cet itinéraire ?")){TRIPS=TRIPS.filter(t=>t.id!==id);persist();render();bindAdmin();toast("Itinéraire supprimé")}}
+
+function admTripForm(t){
+  const opt=(arr,val)=>arr.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("");
+  const slug=t.id;
+  const etapes=t.etapes.map((e,i)=>`
+    <div class="adm-etape">
+      <div class="adm-etape-head"><b style="font-family:var(--f-display)">Étape ${i+1}</b>
+      <button class="btn-del" onclick="admDelEtape(${i})">Retirer</button></div>
+      <div class="form-grid">
+        <div class="field"><label>Nom</label><input value="${e.nom}" oninput="admEt(${i},'nom',this.value)"></div>
+        <div class="field"><label>Classement (détour ?)</label><select onchange="admEt(${i},'verdict',this.value)">${Object.entries(VERDICTS).map(([k,v])=>`<option value="${k}" ${e.verdict===k?"selected":""}>${v.lbl}</option>`).join("")}</select></div>
+        <div class="field"><label>Latitude</label><input type="number" step="0.0001" value="${e.lat}" oninput="admEt(${i},'lat',parseFloat(this.value))"></div>
+        <div class="field"><label>Longitude</label><input type="number" step="0.0001" value="${e.lng}" oninput="admEt(${i},'lng',parseFloat(this.value))"></div>
+        <div class="field"><label>Environnement</label><select onchange="admEt(${i},'env',this.value)">${opt(["Mer","Montagne","Urbain"],e.env)}</select></div>
+        <div class="field"><label>Photos (URLs, une par ligne)</label><textarea oninput="admEtList(${i},'photos',this.value)">${(e.photos||[]).join("\n")}</textarea></div>
+        <div class="field full"><label>Texte de l'étape</label><textarea oninput="admEt(${i},'texte',this.value)">${e.texte||""}</textarea></div>
+        <div class="field"><label>On a aimé (une par ligne)</label><textarea oninput="admEtList(${i},'aime',this.value)">${(e.aime||[]).join("\n")}</textarea></div>
+        <div class="field"><label>On a moins aimé</label><textarea oninput="admEtList(${i},'moins',this.value)">${(e.moins||[]).join("\n")}</textarea></div>
+        <div class="field full"><label>Bonnes adresses (une par ligne)</label><textarea oninput="admEtList(${i},'adresses',this.value)">${(e.adresses||[]).join("\n")}</textarea></div>
+        <div class="field full"><div class="exif-box" onclick="admExif(${i})">📷 Importer une photo & extraire la géolocalisation EXIF → renseigne lat/lng automatiquement</div></div>
+      </div>
+    </div>`).join("");
+  return `<a class="back" style="color:var(--gris)" onclick="admEdit=null;render();bindAdmin()">← Liste des itinéraires</a>
+  <h2 style="font-size:22px;margin-top:14px">${t._new?"Nouvel itinéraire":"Modifier : "+t.nom}</h2>
+  <div class="form-grid" style="margin-top:18px">
+    <div class="field"><label>Nom du voyage</label><input value="${t.nom}" oninput="admT('nom',this.value)"></div>
+    <div class="field"><label>Classement global</label><select onchange="admT('verdict',this.value)">${Object.entries(VERDICTS).map(([k,v])=>`<option value="${k}" ${t.verdict===k?"selected":""}>${v.lbl}</option>`).join("")}</select></div>
+    <div class="field"><label>Pays</label><input value="${t.pays}" oninput="admT('pays',this.value)"></div>
+    <div class="field"><label>Continent</label><select onchange="admT('continent',this.value)">${opt(["Europe","Asie","Afrique","Amérique du Nord","Amérique du Sud","Océanie"],t.continent)}</select></div>
+    <div class="field"><label>Environnement</label><select onchange="admT('environnement',this.value)">${opt(["Mer","Montagne","Urbain"],t.environnement)}</select></div>
+    <div class="field"><label>Année</label><input type="number" value="${t.annee}" oninput="admT('annee',parseInt(this.value))"></div>
+    <div class="field"><label>Kilomètres</label><input type="number" value="${t.km}" oninput="admT('km',parseInt(this.value))"></div>
+    <div class="field"><label>Jours</label><input type="number" value="${t.jours}" oninput="admT('jours',parseInt(this.value))"></div>
+    <div class="field"><label>Latitude (point de départ)</label><input type="number" step="0.0001" value="${t.lat}" oninput="admT('lat',parseFloat(this.value))"></div>
+    <div class="field"><label>Longitude</label><input type="number" step="0.0001" value="${t.lng}" oninput="admT('lng',parseFloat(this.value))"></div>
+    <div class="field full"><label>Image de couverture (URL)</label><input value="${t.couverture}" oninput="admT('couverture',this.value)"></div>
+    <div class="field full"><label>Résumé / accroche</label><textarea oninput="admT('resume',this.value)">${t.resume}</textarea></div>
+    <div class="field full"><label>Lien Instagram (push automatique)</label><input value="${t.instagram||""}" placeholder="https://instagram.com/p/..." oninput="admT('instagram',this.value)"><span class="hint">Renseigné → bouton "Voir sur Instagram" affiché et synchronisé à la publication.</span></div>
+    <div class="field full"><label>Voyager avec…</label><div style="display:flex;gap:8px;flex-wrap:wrap">${PERSONAS.map(p=>`<button class="chip ${t.voyageurs.includes(p)?"on":""}" onclick="admPersona('${p}')" style="color:${t.voyageurs.includes(p)?'#fff':'var(--route)'};background:${t.voyageurs.includes(p)?'var(--panneau)':'transparent'};border-color:var(--gris)">${p}</button>`).join("")}</div></div>
+  </div>
+  <h3 style="font-family:var(--f-display);margin:18px 0 12px;color:var(--route)">Étapes</h3>
+  ${etapes||"<p style='color:var(--gris);margin-bottom:12px'>Aucune étape pour l'instant.</p>"}
+  <button class="btn-add" onclick="admAddEtape()">+ Ajouter une étape</button>
+  <div style="margin-top:14px"><label style="font-size:12px;color:var(--gris);text-transform:uppercase">Aperçu SEO (slug : /itineraires/${slug})</label>
+    <div class="seo-preview"><div class="url">leconcarnetderoute.fr › itineraires › ${slug}</div>
+    <div class="ttl">${t.nom||"Nom du voyage"} — road-trip ${t.pays} | Le carnet de route</div>
+    <div class="desc">${(t.resume||"Résumé du voyage…").slice(0,155)}</div></div></div>
+  <div style="margin-top:26px;display:flex;gap:12px">
+    <button class="btn-prim" onclick="admSaveTrip()">Enregistrer l'itinéraire</button>
+    <button class="btn-ghost" onclick="admEdit=null;render();bindAdmin()">Annuler</button>
+  </div>`;
+}
+function admT(k,v){admEdit[k]=v;if(k==="nom"||k==="resume"||k==="instagram"){/*live seo*/render();bindAdmin();focusBack(k)}}
+function admPersona(p){const i=admEdit.voyageurs.indexOf(p);if(i>=0)admEdit.voyageurs.splice(i,1);else admEdit.voyageurs.push(p);render();bindAdmin()}
+function admEt(i,k,v){admEdit.etapes[i][k]=v}
+function admEtList(i,k,v){admEdit.etapes[i][k]=v.split("\n").map(s=>s.trim()).filter(Boolean)}
+function admAddEtape(){admEdit.etapes.push({id:"e"+Date.now(),nom:"Nouvelle étape",lat:admEdit.lat,lng:admEdit.lng,env:"Montagne",verdict:"detour",texte:"",photos:[],aime:[],moins:[],adresses:[]});render();bindAdmin()}
+function admDelEtape(i){admEdit.etapes.splice(i,1);render();bindAdmin()}
+function admExif(i){
+  // Simulation d'extraction EXIF (faux, démonstration)
+  const ex=[[64.96,-19.02],[43.31,11.33],[-22.95,18.49],[35.19,-111.65]][Math.floor(Math.random()*4)];
+  admEdit.etapes[i].lat=+(ex[0]+Math.random()*0.4).toFixed(4);
+  admEdit.etapes[i].lng=+(ex[1]+Math.random()*0.4).toFixed(4);
+  render();bindAdmin();toast("Coordonnées EXIF extraites : "+admEdit.etapes[i].lat+", "+admEdit.etapes[i].lng);
+}
+function admSaveTrip(){
+  if(!admEdit.nom){toast("Donnez un nom à l'itinéraire");return}
+  delete admEdit._new;
+  const i=TRIPS.findIndex(t=>t.id===admEdit.id);
+  if(i>=0)TRIPS[i]=admEdit;else TRIPS.unshift(admEdit);
+  persist();admEdit=null;render();bindAdmin();toast("Itinéraire enregistré ✓");
+}
+let _focusKey=null;
+function focusBack(k){/* maintien focus champ texte après re-render */}
+
+/* ----- STUFF ADMIN ----- */
+function admStuffList(){
+  return `<button class="btn-add" onclick="admAddStuff()">+ Ajouter du matériel</button>
+  <div class="adm-list" style="margin-top:16px">${STUFF.map((s,i)=>`
+    <div class="adm-row"><img src="${s.img}" alt="">
+      <div class="info">
+        <input value="${s.nom}" oninput="STUFF[${i}].nom=this.value;persist()" style="font-family:var(--f-display);font-size:16px;background:transparent;border:none;color:var(--route);width:100%">
+        <input value="${s.cat}" oninput="STUFF[${i}].cat=this.value;persist()" style="background:transparent;border:none;color:var(--gris);font-size:12px;width:100%">
+      </div>
+      <button class="btn-del" onclick="admDelStuff(${i})">Suppr.</button>
+    </div>
+    <div class="adm-etape"><div class="form-grid">
+      <div class="field full"><label>Note</label><textarea oninput="STUFF[${i}].note=this.value;persist()">${s.note}</textarea></div>
+      <div class="field full"><label>Image (URL)</label><input value="${s.img}" oninput="STUFF[${i}].img=this.value;persist()"></div>
+    </div></div>`).join("")}</div>`;
+}
+function admAddStuff(){STUFF.push({id:"s"+Date.now(),nom:"Nouvel objet",cat:"Divers",note:"",img:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=70"});persist();render();bindAdmin()}
+function admDelStuff(i){STUFF.splice(i,1);persist();render();bindAdmin();toast("Matériel supprimé")}
+
+/* ----- IMPORTS & SEO ----- */
+function admImport(){
+  return `<div class="import-box">
+    <div class="import-card"><h4>Adobe Lightroom — cartographie géotaguée</h4>
+      <p>Importez un export Lightroom (.lrcat ou catalogue de points GPS). Les coordonnées géotaguées de vos photos créent automatiquement des étapes.</p>
+      <button class="btn-add" onclick="fakeImport('Lightroom')">Importer un export Lightroom</button></div>
+    <div class="import-card"><h4>Google My Maps — données KML</h4>
+      <p>Collez l'URL d'une carte My Maps ou déposez un fichier .kml pour récupérer tous vos repères en étapes.</p>
+      <button class="btn-add" onclick="fakeImport('Google My Maps')">Importer un .kml</button></div>
+    <div class="import-card"><h4>Instagram — push automatique</h4>
+      <p>Connectez le compte du créateur : chaque itinéraire publié sera poussé automatiquement avec photo de couverture et lien.</p>
+      <button class="btn-add" onclick="fakeImport('Instagram')">Connecter Instagram</button></div>
+    <div class="import-card"><h4>SEO — réglages globaux</h4>
+      <p>Balises title, meta-description, sitemap et données structurées (schema.org TouristTrip) sont générées pour chaque itinéraire.</p>
+      <div class="seo-preview"><div class="url">leconcarnetderoute.fr › sitemap.xml</div>
+      <div class="ttl">${TRIPS.length} itinéraires indexés · ${TRIPS.reduce((s,t)=>s+t.etapes.length,0)} étapes</div>
+      <div class="desc">Données structurées actives : TouristTrip, Place, GeoCoordinates, ImageObject.</div></div></div>
+  </div>`;
+}
+function fakeImport(src){toast(src+" : connexion simulée (démo) ✓")}
+
+/* ----- bind après chaque render admin ----- */
+function bindAdmin(){/* listeners inline gérés via on* attributes */}
+
+/* ========== INIT ========== */
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
+go("itineraires");
+</script>
+</body>
+</html>
